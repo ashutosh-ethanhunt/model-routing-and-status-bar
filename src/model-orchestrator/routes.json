@@ -1,6 +1,16 @@
 {
   "max_workers": null,
   "fallback": "solo",
+  "policy": {
+    "economy_order": {
+      "bulk": ["helium", "sonnet", "luna", "terra", "sol", "neon", "opus", "fable", "astra"],
+      "visual": ["terra", "helium", "sonnet"]
+    },
+    "speed_order": {
+      "bulk": ["helium", "sonnet", "sol", "luna", "terra", "neon", "opus", "fable", "astra"],
+      "visual": ["terra", "helium", "sonnet"]
+    }
+  },
   "hosts": {
     "antigravity": {"gate":["neon"], "bulk":["helium","neon"]},
     "claude": {"gate":["opus","fable"], "bulk":["sonnet","opus","fable"]},

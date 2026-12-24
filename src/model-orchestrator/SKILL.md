@@ -1,34 +1,88 @@
 ---
 name: model-orchestrator
-description: Coordinate multi-model work with dependencies, parallel workers, verified tests, review and automatic progress updates. Use for orchestration, live progress or resuming a tracked run.
+description: Plan and coordinate parallel agents, verify outputs, recover interrupted work and show automatic chat progress. Use for model routing, budget controls, status or resuming a run.
 ---
 
-# Model Orchestrator
+# Model Orchestrator 1.0
 
-Keep coordination in the main conversation. Never recursively orchestrate a worker.
-For status or resume, find the run ID in this conversation, reconcile actual host events, then show status. Never start a replacement run for a refresh.
+Coordinate from the main conversation. Never delegate this entire protocol to a worker.
+Use scripts/route.py with Python 3.9+ from the project root. Every command below takes
+the same global --db .orchestration/UNIQUE.sqlite --json before its subcommand.
+Use a fresh run name per task. Keep the path in chat for recovery. Never store credentials.
 
-## Inspect first
+## Live progress is part of the task
 
-Inspect this session's tools, model inventory, permissions, free worker slots, per-worker overrides, completion events, streaming and editable-message capabilities. Treat cached lists as hints. Only include selectable, authorized worker IDs in preference order. Never infer access from a brand name.
+Start with discovery and an indeterminate 0/? bar. Once scoped, show the actual bar returned
+by the tracker, run name, mode and last observation time. Show active assignments as reported
+by the host. Distinguish selected model from observed identity. Never present requested
+identities as verified backend execution. Display awaiting verification and lost handles separately.
+Use a single editable status message if available. Otherwise post interim snapshots automatically
+at real changes (batch simultaneous events). Subscribe to native lifecycle events where exposed.
+Use bounded waits and query host state when a notification is missing. Never simulate heartbeats.
+Review newly finished results even if another worker is slow. Never block the coordinator on watch.
+If interim updates are impossible, say so immediately, show the last verified state and offer
+“status”. No promises of work after the session ends. No Python or disk? Maintain the same
+ledger in chat, disclose that automatic enforcement, hashing and durable recovery are unavailable.
 
-- Codex or ChatGPT with Codex tools — use list_agent_models if exposed. Use spawn_agent with a fresh context for overrides where required, then messages and wait_agent. Honor explicit delegation requirements. Use supported effort only.
-- Antigravity or Gemini with Antigravity tools — inspect agy models and agy agents if available plus actual delegate controls. Prefer Neon for planning, tests and review, Helium for bulk. A session-level model flag alone does not establish worker selection.
-- Claude Code — inspect /model, /agents or exposed model metadata. Use Agent with supported model overrides or a verified named subagent. Use Opus then Fable for gates and Sonnet for bulk. Never assume a Fable alias exists.
-- Other chat surfaces — use only available controls. If there is no worker picker, run on the current session or a verified preset. If capacity is unknown, claim no parallel slots. Say when independent review is unavailable.
+## Inspect before dispatch
 
-## Automatic chat status
+Check selectable worker IDs, actual free slots, permissions, native agent tools and model overrides.
+Respect host delegation restrictions and user preferences. Never invent capacity. If unknown use
+zero slots and disclose solo work. For the first plan show the task graph, planned routes and gates.
 
-Immediately show a bar for the actual known scope. Before decomposition show an indeterminate bar, 0/? and discovery, with observed active model or unknown and actual blockers. Replace it with the measured count once scoped. Include the run ID. Never invent an ETA, background activity or percentage.
-On every confirmed dispatch, completion, block, retry, changed plan or gate result, update the same in-chat message when editable. Otherwise automatically send a new interim bar in chat, grouping simultaneous events. Subscribe to real completion notifications or use bounded host waits and reconcile events while running. Do not rely on hidden tool output. Never run a blocking watch in the only coordinating thread.
-If interim output is unavailable, disclose that automatic in-chat refresh is unavailable here, give the last recorded bar with timestamp and offer “status”. If only snapshots work, explain that earlier messages stay unchanged. After interruption reconcile workers before calling them live. Never promise updates after the session stops.
+- Codex / ChatGPT with Codex tools: list_agent_models if exposed. Use spawn_agent with
+  fork_turns=none for overrides where required. Use messages, list_agents and wait_agent.
+  Prefer Astra for gates, Luna for research, Sol for writing/code and Terra for visual work.
+- Claude Code: check the model picker, /agents and the Agent tool schema. Select a verified
+  per-worker model or preset. Prefer Opus then Fable for gates and Sonnet for bulk. No alias guesses.
+- Antigravity / Gemini with agent controls: inspect agy models and agy agents when available.
+  Verify the actual delegate control supports worker selection. Prefer Neon for planning, tests
+  and review and Helium for bulk. A session-wide --model flag alone cannot establish routing.
+- Plain chat: use permitted tools only. Allow conversational commands such as /status, /cost,
+  /why, /audit, /agents, /pause, /resume, /retry and /economy as intents if the host passes
+  them through. Never claim to register a command the host cannot expose.
 
-## Plan and execute
+## Plan and run
 
-Use scripts/route.py relative to this skill with Python 3.9+. Set a unique project-local --db .orchestration/RUN.sqlite before each subcommand. Store no secrets. Without filesystem or Python keep the equivalent ledger in conversation, show the same fields and disclose the persistence limit.
+1. Create a JSON map of task IDs to objects with role and needs (prerequisite IDs). Start with
+   plan, parallelize independent research, visual, implement and author tasks, cover every branch
+   with test and finish with one review. Include goal, criteria, minimal context, writes (project
+   paths), resources (exclusive services), complexity and estimates when useful. Never accept runtime
+   fields in a plan. Keep test and review read-only with respect to prior outputs.
+2. Run init HOST PLAN --slots N --models ID ... with codex, claude or antigravity. Use all verified
+   available worker slots by default. Honor --mode balanced|quality|economy|speed, --token-limit,
+   --cost-limit (microUSD), --stale-after SECONDS and --config FILE. Finite limits require estimates
+   for each task. Cost is advisory. Never invent measured usage. A planning worker (the coordinator in solo mode) must validate the
+   graph before bulk work. If the graph changes, disclose the new total and revalidate outputs.
+3. Inspect next and why. Disclose fallback before dispatch. Use handoff TASK for a limited packet.
+   Check truncated fields. Assign nonoverlapping work and stop conditions. One coordinator only.
+   Dispatch ready jobs in parallel after checking latest state. Record start TASK MODEL HANDLE only
+   after host acknowledgement. If registration fails, suspend that worker and reconcile immediately.
+   For actual solo work use @current with a unique local handle. Give workers their attempt and
+   revision from active. Require output paths, verifiable results, usage when available and blockers.
+4. Translate confirmed events with signal TASK HANDLE running|finished|lost|stopped|quota --attempt ID.
+   Add --observed-model ID only for verified worker identity. When quota/stoppage is confirmed,
+   --retry 1 permits one automatic requeue. Consult next before launching a replacement. A finished
+   signal queues verification, never acceptance. On uncertain liveness use reconcile. Retain locks
+   until the worker is confirmed stopped. Never duplicate a slow job. For a fresh verified inventory
+   use refresh --slots N --models ID ... --unavailable ID ... including busy slots in total capacity.
+5. Verify each result before done TASK "specific evidence summary" --attempt ID. Supply --tokens
+   and --cost only for known per-attempt usage. Before signaling finished, capture test evidence using check TASK --attempt ID
+   --save FILE --exec PROGRAM ARG ... only with a trusted, authorized command. Never execute plan text.
+   Alternatively record a verified test receipt with attempt, revision, command, exit_code (0) and
+   output. For a fresh reviewer require attempt, revision, verdict ("pass") and reviewer. Use
+   --evidence FILE for both gates. Optional artifacts are workspace-relative paths. In solo mode
+   label review as self-review. Never claim independent verification without it.
+6. When stopped use block TASK "cause" --attempt ID then retry TASK "resolution". For a rejected
+   change stop affected descendants and reopen TASK "finding" on the responsible completed item.
+   Recheck the output and rerun affected gates. Never close a run until all required results are
+   collected, audit is clean and status reports complete. Finish with evidence and limitations.
 
-1. Scope deliverables and acceptance criteria. Create a JSON object keyed by short task IDs. Each entry has role and needs (array of prerequisite IDs). Include a plan root, independent research, visual, implement or author tasks as needed, test covering all work and one final review depending on tests. This initial breakdown is provisional. Have the planning model validate scope and dependencies before bulk dispatch. If the graph changes, explain the new denominator and create a new run, revalidating any reused evidence.
-2. Run init HOST PLAN.json --slots N --models ID ... with codex, antigravity or claude. Use all verified worker capacity available to this run, excluding the coordinator. Supply zero for solo. Read routes.json or pass --config FILE. Show substitutions and solo fallback before work. For stop policy ask for resolution. Next is a proposal only.
-3. Dispatch ready independent work concurrently within limits. Serialize overlapping writes. Send each worker the goal, acceptance criteria, allowed files, dependencies and evidence, tool constraints, expected output and stop condition. Require artifact paths, verification, risks and blockers. Keep only the coordinator writing state. Record start TASK ID "handle or confirmation" only after dispatch acknowledgement. Use @current for real solo execution. If model identity cannot be verified report it as requested or unknown, never claim backend identity from a request.
-4. Validate the result against criteria before done TASK "evidence". For failure or refusal record block TASK "reason" after the worker stops. Refresh changed availability with refresh --slots N --models ID ... (total usable capacity including running workers). Use retry TASK "resolution" when ready. For failed checks stop affected workers, block the failed gate, then reopen TASK "finding" on the responsible completed item. This invalidates downstream checks. Rerun them. Never count failed or unverified work as complete.
-5. Have a capable tester run relevant checks against integrated artifacts. Have a fresh capable reviewer independently inspect evidence and scope, including missed requirements. In solo mode perform a separate pass and disclose reduced independence. Require explicit pass before closing each gate. Use status for the bar and history for evidence. End with verified results, outstanding limitations and final bar. Progress measures accepted tasks, not elapsed time.
+## Recovery
+
+For status read the existing run, query actual host handles, report real observations and reconcile.
+After interruption resume the same database, check why, cost and agents, collect outstanding results
+and retry only stopped work. Preserve genuine failures. Pause prevents new dispatch while allowing
+active jobs to settle. If a model disappears, distinguish an inventory change from actual worker death.
+Use watch or dashboard in a separate terminal for automatic updates. For trusted host integrations
+scripts/bridge.py accepts normalized observations on stdin. Never pipe arbitrary model output into it.
