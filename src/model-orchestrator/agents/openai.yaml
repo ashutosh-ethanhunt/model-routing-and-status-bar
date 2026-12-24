@@ -1,0 +1,4 @@
+interface:
+  display_name: "Model Orchestrator"
+  short_description: "Route tasks and track verified progress across models"
+  default_prompt: "Use $model-orchestrator to plan, delegate, test and review this task."

@@ -1,0 +1,8 @@
+{
+  "scope": {"role":"plan","needs":[]},
+  "sources": {"role":"research","needs":["scope"]},
+  "build": {"role":"implement","needs":["scope"]},
+  "guide": {"role":"author","needs":["sources","build"]},
+  "checks": {"role":"test","needs":["guide"]},
+  "audit": {"role":"review","needs":["checks"]}
+}

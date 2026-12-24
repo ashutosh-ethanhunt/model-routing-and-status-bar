@@ -1,0 +1,10 @@
+{
+  "max_workers": null,
+  "fallback": "solo",
+  "hosts": {
+    "antigravity": {"gate":["neon"], "bulk":["helium","neon"]},
+    "claude": {"gate":["opus","fable"], "bulk":["sonnet","opus","fable"]},
+    "codex": {"gate":["astra"], "bulk":["sol","luna","terra","astra"],
+              "research":["luna","sol","astra"], "visual":["terra","sol","astra"]}
+  }
+}
